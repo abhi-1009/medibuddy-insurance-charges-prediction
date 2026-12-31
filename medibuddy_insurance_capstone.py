@@ -23,6 +23,7 @@ from sklearn.base import clone
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.dummy import DummyRegressor
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import r2_score, mean_absolute_error, mean_squared_error
@@ -41,7 +42,7 @@ def label_bars(ax):
 
 pd.set_option("display.width", 160, "display.max_columns", 20)
 os.makedirs("charts", exist_ok=True)
-SHOW_CHARTS = False      
+SHOW_CHARTS = False      # True = also show each chart
 chart_no = 0
 
 def show_chart():
@@ -371,6 +372,10 @@ display(X.head(3))
 # %% [markdown]
 # ## 7. Train/test split and baseline models
 # 80% train, 20% test. `stratify` keeps the same smoker share in both parts. The **test set is not used for choosing anything**; model choices use 5-fold cross-validation on the training set.
+#
+# **No data leakage:** the encoding above is fixed row by row (0/1 and one-hot), so it learns nothing from the data. The only fitted step, `StandardScaler` for Ridge, sits inside a pipeline, so it is fitted on the training folds only. The repeated record was removed before the split.
+#
+# **Simple baseline:** a model that always predicts the average charge shows how much the real models add.
 
 # %%
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=X["smoker"])
@@ -382,6 +387,7 @@ def cv_scores(model, cols):
     return {"CV R2": r2, "CV RMSE": rmse, "Train R2": model.fit(X_train[cols], y_train).score(X_train[cols], y_train)}
 
 baseline = {
+    "Mean baseline (always predicts the average)": (DummyRegressor(strategy="mean"), BASE),
     "Linear Regression (original features)": (LinearRegression(), BASE),
     "Linear Regression": (LinearRegression(), ENGINEERED),
     "Decision Tree": (DecisionTreeRegressor(random_state=42), ENGINEERED),
@@ -392,7 +398,7 @@ base_table = pd.DataFrame({name: cv_scores(m, cols) for name, (m, cols) in basel
 display(base_table.round(3))
 
 # %% [markdown]
-# **Reading the table:** an untuned tree scores almost 1.0 on training data and much lower in cross-validation. That gap is **overfitting**, and it is what tuning should fix. Linear Regression improves sharply once the smoking and BMI features are added.
+# **Reading the table:** the mean baseline has a CV R² of about 0 and an error of about INR 12,000, so every real model adds a lot. An untuned tree scores almost 1.0 on training data and much lower in cross-validation. That gap is **overfitting**, and it is what tuning should fix. Linear Regression improves sharply once the smoking and BMI features are added.
 # ## 8. Hyperparameter tuning (GridSearchCV, 5-fold)
 # Plain Linear Regression has nothing to tune, so we tune **Ridge**, which is linear regression with a penalty strength `alpha`. This step takes about a minute.
 
@@ -418,7 +424,7 @@ tuned_table = pd.DataFrame(rows).T.sort_values("CV RMSE")
 display(tuned_table.round(3))
 
 # %%
-before = base_table.drop("Linear Regression (original features)").rename(index={"Linear Regression": "Ridge (tuned linear)"})["CV RMSE"]
+before = base_table.drop(["Mean baseline (always predicts the average)", "Linear Regression (original features)"]).rename(index={"Linear Regression": "Ridge (tuned linear)"})["CV RMSE"]
 comp = pd.DataFrame({"Before tuning": before, "After tuning": tuned_table["CV RMSE"]}).loc[tuned_table.index]
 ax = comp.plot.bar(color=["#b8b8b8", BLUE], rot=0, width=0.7, figsize=(9, 4.5))
 label_bars(ax); ax.legend(frameon=False, loc="upper left", ncol=2); ax.margins(y=0.25)
