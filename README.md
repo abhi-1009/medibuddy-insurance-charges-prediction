@@ -2,7 +2,7 @@
 
 # 🏥 MediBuddy Insurance Charges: Analysis and Prediction
 
-[![Video](https://img.shields.io/badge/🎥_VIDEO-Watch_(6_min)-1757AC?style=for-the-badge)](https://youtu.be/REPLACE_WITH_VIDEO_ID)
+[![Video](https://img.shields.io/badge/🎥_VIDEO-Watch-1757AC?style=for-the-badge)](https://youtu.be/lkAyE8z5zIU)
 [![Report](https://img.shields.io/badge/📄_REPORT-PDF-F47230?style=for-the-badge)](docs/MediBuddy_Project_Report.pdf)
 [![Code](https://img.shields.io/badge/🐍_CODE-Python_script-2E7D32?style=for-the-badge)](medibuddy_insurance_capstone.py)
 
